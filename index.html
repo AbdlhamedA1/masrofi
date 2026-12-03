@@ -62,7 +62,7 @@ input.amt{font-size:28px;font-weight:700;text-align:center}
  <div class="hero" style="margin-top:20px"><div style="font-size:40px">💰</div><h1 style="margin:6px 0">مصروفي</h1><small>دفتر مصاريفك من غير نت</small></div>
  <div class="card">
   <h2>معاك كام دلوقتي؟</h2>
-  <input id="s_amt" class="amt" type="number" inputmode="decimal" placeholder="0">
+  <input id="s_amt" class="amt" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0">
   <button class="btn" style="margin-top:12px" id="s_go">يلا نبدأ</button>
   <button class="sec" style="margin-top:10px" id="s_imp">عندي نسخة احتياطية؟ استرجعها</button>
  </div>
@@ -78,9 +78,11 @@ input.amt{font-size:28px;font-weight:700;text-align:center}
 
  <div class="card">
   <h2>صرفت إيه؟</h2>
-  <input id="e_amt" class="amt" type="number" inputmode="decimal" placeholder="المبلغ">
+  <label for="e_amt" style="display:block;font-weight:800;margin-bottom:6px;color:var(--navy)">المبلغ (جنيه)</label>
+  <input id="e_amt" class="amt" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="0" style="min-height:68px;font-size:34px;border-color:var(--teal)">
   <div class="cats" id="cats"></div>
-  <input id="e_note" type="text" placeholder="ملاحظة (اختياري)">
+  <button type="button" id="noteLink" style="background:none;color:var(--teal2);min-height:40px;padding:0 4px;font-size:15px;text-decoration:underline">+ ملاحظة</button>
+  <input id="e_note" type="text" placeholder="ملاحظة (اختياري)" class="hide">
   <button class="btn" style="margin-top:12px" id="e_go">سجّل المصروف</button>
  </div>
 
@@ -120,7 +122,7 @@ input.amt{font-size:28px;font-weight:700;text-align:center}
 
 <div class="modal" id="topModal"><div class="sheet">
  <h2>أضف فلوس</h2>
- <input id="t_amt" class="amt" type="number" inputmode="decimal" placeholder="المبلغ">
+ <input id="t_amt" class="amt" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="المبلغ">
  <input id="t_note" type="text" placeholder="من مين؟ (مثلاً: بابا)" style="margin-top:10px">
  <button class="btn" style="margin-top:12px" id="t_go">أضف</button>
  <button class="sec" id="t_x">إلغاء</button>
@@ -129,7 +131,7 @@ input.amt{font-size:28px;font-weight:700;text-align:center}
 <div class="modal" id="svModal"><div class="sheet">
  <h2 id="sv_title"></h2>
  <small id="sv_hint" style="color:var(--mute)"></small>
- <input id="sv_amt" class="amt" type="number" inputmode="decimal" placeholder="المبلغ" style="margin-top:8px">
+ <input id="sv_amt" class="amt" type="text" inputmode="decimal" autocomplete="off" dir="ltr" placeholder="المبلغ" style="margin-top:8px">
  <button class="btn" style="margin-top:12px" id="sv_go">تمام</button>
  <button class="sec" id="sv_x">إلغاء</button>
 </div></div>
@@ -163,7 +165,7 @@ function syncCats(){CATS=BASE.concat(D.cats.map(function(n){return [n,"🏷️"]
 var sel=null,mi=null,CUR={bal:0,sv:0};
 function $(i){return document.getElementById(i)}
 function fmt(n){n=Math.round(n*100)/100;return n.toLocaleString("en-US")}
-function num(v){var n=parseFloat(String(v).replace(/[٠-٩]/g,function(d){return "٠١٢٣٤٥٦٧٨٩".indexOf(d)}).replace("،",".").replace(",","."));return isFinite(n)&&n>0?n:null}
+function num(v){var t=String(v==null?"":v).replace(/[\u0660-\u0669]/g,function(c){return c.charCodeAt(0)-1632}).replace(/[\u06F0-\u06F9]/g,function(c){return c.charCodeAt(0)-1776}).replace(/[\u066C\s\u200e\u200f]/g,"").replace(/[\u066B\u060C,]/g,".");var n=parseFloat(t);return isFinite(n)&&n>0?n:null}
 function toast(m){var t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display="none"},1800)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function startDay(d){var x=new Date(d);x.setHours(0,0,0,0);return x}
@@ -217,7 +219,9 @@ $("c_go").onclick=function(){var v=$("c_name").value.trim().slice(0,20);if(!v){t
  if(CATS.some(function(c){return c[0]==v})){toast("التصنيف ده موجود");return}
  D.cats.push(v);syncCats();save();sel=v;buildChips();$("c_name").value="";$("catModal").className="modal";render();toast("اتضاف ✓")};
 $("s_go").onclick=function(){var n=num($("s_amt").value);if(!n){toast("اكتب المبلغ");return}add("in",n,"","الرصيد الأول");$("s_amt").value=""};
-$("e_go").onclick=function(){var n=num($("e_amt").value);if(!n){toast("اكتب المبلغ");return}if(!sel){toast("اختار نوع المصروف");return}add("out",n,sel,$("e_note").value.trim());$("e_amt").value="";$("e_note").value="";sel=null;buildChips();toast("اتسجل ✓")};
+$("noteLink").onclick=function(){this.className="hide";$("e_note").className="";$("e_note").focus()};
+function noteReset(){$("e_note").value="";$("e_note").className="hide";$("noteLink").className=""}
+$("e_go").onclick=function(){var n=num($("e_amt").value);if(!n){toast("اكتب المبلغ");return}if(!sel){toast("اختار نوع المصروف");return}add("out",n,sel,$("e_note").value.trim());$("e_amt").value="";noteReset();sel=null;buildChips();toast("اتسجل ✓")};
 $("topBtn").onclick=function(){$("topModal").className="modal show";setTimeout(function(){$("t_amt").focus()},50)};
 $("t_x").onclick=function(){$("topModal").className="modal"};
 $("t_go").onclick=function(){var n=num($("t_amt").value);if(!n){toast("اكتب المبلغ");return}add("in",n,"",$("t_note").value.trim());$("t_amt").value="";$("t_note").value="";$("topModal").className="modal";toast("اتضافت ✓")};
